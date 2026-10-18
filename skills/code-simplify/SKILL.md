@@ -40,26 +40,32 @@ If no language-specific coder skill exists, still follow this cleanup workflow a
 2. Establish the final contract:
    - Identify real consumers, observable behavior, invariants, and their authoritative owners. Existing code, references, and tests are evidence, not requirements by themselves.
    - Distinguish required external, persisted-data, and released-version compatibility from internal contracts whose consumers can move together. Preserve actual operational and performance constraints.
-3. Review the overall design before local code quality:
+3. Launch three review subagents in parallel by default:
+   - **Overall design:** review responsibilities, interfaces, representations, state transitions, and invariant ownership using step 4.
+   - **Old implementation retirement:** trace responsibilities displaced by the change and identify consumer migrations and removable supporting artifacts using step 5.
+   - **Local quality:** review reuse, clarity, whole-path costs, and test quality using steps 7–8. Treat findings as provisional where design or retirement decisions may remove the code.
+   - Give every reviewer the user goal, final-contract assessment, repository instructions, change scope and full diff, plus the relevant complete implementations, callers, tests, configuration, documentation, and lifecycle/data-flow context, including unchanged code. Provide source paths and allow further tracing; a diff-only packet or coordinator summary is insufficient.
+   - Reviewers return evidence-backed findings and proposed changes without editing shared files. If subagents are unavailable or the user requests a local review, perform the same three reviews locally.
+4. Review the overall design before local code quality:
    - Ask: given only the final contract and real constraints, how would these responsibilities be organized? Briefly compare that simplest viable design with the current implementation; a formal design document is unnecessary for a small change.
    - Examine why each layer and interface exists. Does it encapsulate a responsibility, or make callers coordinate execution order and understand internals? Can an invariant have one natural owner, so callers need fewer agreements, without creating an unrelated catch-all module?
    - Follow representations and state transitions end to end. Can one authoritative representation replace conversions, duplicate fields, caches, or synchronization? Can clearer ownership or lifecycle remove intermediate states and invalid combinations?
    - Keep distinct representations, states, and seams when real protocol, persistence, concurrency, or performance constraints justify them. Do not merely hide the same complexity behind a new interface.
-4. Trace and retire displaced implementations:
+5. Trace and retire displaced implementations:
    - Ask what the change replaces, absorbs, or makes unnecessary: old paths, adapters, caller checks, fallback or compensation logic, cached state, events, configuration, and supporting tests or documentation.
    - For each candidate, identify its original purpose and whether the final design still needs that purpose fulfilled separately. An implementation can be obsolete while still called and tested; determine whether consumers need its contract or simply have not migrated.
    - Migrate affected internal consumers to the surviving design, then remove the displaced implementation and its supporting artifacts within the authorized scope. Preserve genuinely lagging consumers and required compatibility; record concrete blockers to retirement.
    - Before removing a check, state, or recovery path as redundant, verify that the surviving owner provides the same required guarantee for all supported callers and relevant failure paths.
-5. Resolve the design and retirement findings before polishing surviving code. Apply justified fixes within the authorized scope, or report recommendations for a review-only request. Do not invent a redesign or obsolete implementation to satisfy the workflow. For complex work where parallel review is authorized, give reviewers the affected paths and contract assessment as well as the diff; divide work by design, retirement, and local quality rather than limiting every review to changed lines.
-6. Clean up the surviving implementation where it adds value:
+6. Collect all three reviews and reconcile their findings. Resolve design and retirement decisions before applying local polish, discarding findings about code that will disappear. Apply justified fixes within the authorized scope, or report recommendations for a review-only request. Do not invent a redesign or obsolete implementation to satisfy the workflow.
+7. Clean up the surviving implementation where it adds value:
    - Reuse existing capabilities and consolidate duplicate logic. Tighten interfaces when doing so reduces caller knowledge; replacing parameters with a config object is not inherently simpler.
    - Check whole-path costs: allocations and copies, repeated parsing or IO, scan bounds, lock contention, concurrency, and resource growth or cleanup. Preserve meaningful no-change signals and avoid existence prechecks that only add a TOCTOU window.
    - Remove comments that restate code or patch history; retain explanations of purpose, invariants, compatibility, and non-obvious reasoning.
-7. Reconcile tests and documentation with the final design:
+8. Reconcile tests and documentation with the final design:
    - Preserve coverage of distinct current guarantees, including regression, concurrency, lifecycle, and failure behavior. Before deleting or merging that coverage, identify a surviving or replacement test.
    - Tests solely for a retired contract need no replacement once consumer dependencies are resolved. If they also protect a current invariant, retain that coverage through a supported entrypoint.
    - Remove intermediate scaffolding and obsolete implementation-shape assertions; merge duplicate cases only when it improves clarity. A test's age or origin in TDD is not a reason to delete it.
-8. Verify the resulting design with applicable repository checks, scaled to the change. Check preserved contracts through surviving entrypoints and confirm that retired paths have no remaining consumers or stale configuration references. Report material simplifications and concrete retirement blockers; if no changes are justified, say so.
+9. Verify the resulting design with applicable repository checks, scaled to the change. Check preserved contracts through surviving entrypoints and confirm that retired paths have no remaining consumers or stale configuration references. Report material simplifications and concrete retirement blockers; if no changes are justified, say so.
 
 ## Example
 
