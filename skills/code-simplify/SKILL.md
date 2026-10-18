@@ -38,14 +38,16 @@ If no language-specific coder skill exists, still follow this cleanup workflow a
    - Identify the supported entrypoints, real consumers, observable behavior, and invariants, including where each invariant is enforced. Use the user's goal and actual callers; existing code and tests are evidence, not requirements by themselves.
    - Trace the affected path across implementation, tests, and documentation. Ask whether each interface, stage, state, fallback, and artifact would still belong if the final design had been known from the start. Remove or rewrite obsolete structure within the authorized scope before polishing what remains.
    - Before deleting a check as redundant, verify that its authoritative owner establishes the same guarantee for every supported input and caller.
-3. Launch three review agents in parallel and give each the full diff and the final-contract assessment. Each pass must question whether the reviewed code needs to exist, as well as how it is implemented.
+3. Launch four review agents in parallel and give each the full diff and the final-contract assessment. Each pass must question whether the reviewed code needs to exist, as well as how it is implemented.
    - Agent 1: reuse review - search nearby modules, packages, shared helper/util directories, existing types, constants, and APIs that replace new code.
    - Agent 2: quality review - find derived or cached state that could be computed directly, parameter sprawl, copy-paste variants, leaky abstractions, stringly-typed inputs where constants/enums/typed wrappers already exist, and unnecessary comments.
    - Agent 3: efficiency review - find extra allocations or copies, repeated parsing or lookups, hot-path bloat, broad scans, TOCTOU pre-checks, lock contention, concurrency that does needless work, unconditional no-op updates, unbounded structures, or missing cleanup.
-   - If subagents are unavailable, do the same three passes locally in that order.
+   - Agent 4: altitude review - check whether each fix lands at the correct depth: the root cause owned by the right layer, not a special case patched on top of shared infrastructure. Flag band-aid branches added in callers that belong in the underlying abstraction, and preconditions enforced ad hoc at every call site instead of once at the natural owner.
+   - If subagents are unavailable, do the same four passes locally in that order.
 4. Aggregate findings. Fix the real issues directly. If a finding is a false positive or not worth addressing, note it briefly and move on.
    - Apply simplifications in this order: `delete`, then `reuse`, then `merge`, and only introduce a new abstraction when the simpler options fail.
 5. Apply a simplify pass:
+   - move special-case branches out of callers and into the layer that owns the root cause when the diff patches around shared infrastructure instead of fixing it
    - replace ad-hoc helpers with existing utilities where they already express the behavior clearly
    - collapse near-duplicate branches, functions, impls, and error paths into one clear path
    - remove redundant fields or cached state that can be derived cheaply
@@ -70,6 +72,7 @@ If no language-specific coder skill exists, still follow this cleanup workflow a
 | reuse | duplicated path or string handling, hand-rolled conversions, local error glue, new helpers that existing APIs, constants, or types already cover |
 | quality | extra struct fields, bool flags, long argument lists, copy-paste branches, stringly-typed code, comments stating the obvious, abstractions that only preserve patch history |
 | efficiency | unnecessary allocations or copies, repeated parsing or splitting, repeated file or RPC reads, broad scans, lock scope too wide, needless concurrency, unconditional no-op updates, missing cleanup, work added to hot loops |
+| altitude | fixes patched into callers as special cases when the root cause lives in shared infrastructure, ad hoc preconditions repeated at every call site instead of enforced once at the owning layer |
 
 ## Test-Pruning Rules
 
@@ -94,6 +97,6 @@ Good reasons to delete or merge a test:
 
 ## Example
 
-Partner: "Simplify this patch before merge. Review the diff for reuse, code quality, efficiency, and trim any low-value TDD tests."
+Partner: "Simplify this patch before merge. Review the diff for reuse, code quality, efficiency, and altitude, and trim any low-value TDD tests."
 
-You: inspect the diff, load the matching language coder skill, establish the final contract, run the three review agents in parallel with the full patch and that assessment, apply the real fixes, prune redundant tests, then verify with the formatter and targeted checks before reporting what changed.
+You: inspect the diff, load the matching language coder skill, establish the final contract, run the four review agents in parallel with the full patch and that assessment, apply the real fixes, prune redundant tests, then verify with the formatter and targeted checks before reporting what changed.
