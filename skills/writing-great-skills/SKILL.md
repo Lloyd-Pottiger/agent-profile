@@ -54,6 +54,8 @@ Where the ladder decides _how far down_ a piece sits, **co-location** decides _w
 
 Keep each meaning in a **single source of truth**: one authoritative place, so changing the behaviour is a one-place edit.
 
+Restating environment facts in instructions creates a cache that can go stale. Leave cheap lookups to config files, directory listings, or command help; record unwritten conventions, reasons, and hard-to-discover pitfalls instead. Cache facts only when the lookup cost justifies maintaining the copy.
+
 Check every line for **relevance**: does it still bear on what the skill does?
 
 Then hunt **no-ops** sentence by sentence, not just line by line: run the no-op test on each sentence in isolation, and when one fails, delete the whole sentence rather than trim words from it. Be aggressive — most prose that fails should go, not be rewritten.

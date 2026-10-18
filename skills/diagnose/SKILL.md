@@ -11,6 +11,8 @@ Establish evidence of the reported failure before changing production code. Pref
 
 Use the project's domain glossary and ADRs when they exist.
 
+Redact secrets before displaying or saving diagnostic commands, output, or captured artifacts. Keep credentials in environment variables; include only the excerpts needed as evidence.
+
 ## Phase 1: Build a Feedback Loop
 
 Use the smallest reliable check that demonstrates the user's symptom. For intermittent or hard-to-reproduce failures, invest in improving the signal before attempting a fix.
@@ -101,7 +103,7 @@ If several fix attempts reveal different coupling or shared-state problems, stop
 Proceed when evidence connects the observed failure to a causal mechanism and supports it over plausible competing hypotheses. Documenting a missing reproduction alone does not satisfy this condition.
 
 1. Build a regression test from the minimized reproduction or captured failure conditions when there is a correct seam.
-2. Verify the regression test fails before the fix.
+2. Verify the regression test fails before the fix. If you deliberately mutate code or a fixture to force failure, inspect the diff against its pre-mutation state and confirm the failure matches the target symptom.
 3. Apply the smallest fix that addresses the confirmed cause.
 4. Verify the regression test passes.
 5. Run the original unminimized scenario when available if it exercises behavior the regression test does not cover. If it remains unavailable, report that limit separately from the regression-test result.
