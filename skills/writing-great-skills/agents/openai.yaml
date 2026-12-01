@@ -1,0 +1,7 @@
+interface:
+  display_name: "Writing Great Skills"
+  short_description: "Reference for authoring and pruning predictable agent skills"
+  default_prompt: "Use $writing-great-skills to review or refine this skill for predictability, information hierarchy, and pruning."
+
+policy:
+  allow_implicit_invocation: false

@@ -16,38 +16,38 @@ machine-specific config are intentionally ignored.
 This profile is tuned for production-facing coding work, especially infrastructure
 and backend changes where "mostly works" is not good enough.
 
-It is opinionated about a few recurring Codex failure modes:
+It is opinionated about a few recurring coding-agent failure modes:
 
-- Patch-first changes: Codex often preserves the current shape and translates
+- Patch-first changes: agents often preserve the current shape and translate
   each new requirement or correction into one more branch, wrapper, flag,
   fallback, rule, or exception. This profile treats non-trivial feedback as
   evidence about the desired outcome, re-derives the simplest coherent
   end-state, and only then minimizes diff size.
-- Speculative compatibility machinery: Codex can add generations, fences,
+- Speculative compatibility machinery: agents can add generations, fences,
   version fields, or dual read/write paths even when no consumer can be left
   behind by the change. This profile treats such mechanisms as justified only
   by present constraints — released artifacts, persisted data, external users,
   rolling deployments — and changes the contract directly when every consumer
   moves atomically with it.
-- Imitating neighboring code without checking its rationale: Codex often
-  copies a mechanism or pattern from a nearby module without verifying that
+- Imitating neighboring code without checking its rationale: agents often
+  copy a mechanism or pattern from a nearby module without verifying that
   the constraint that justified it exists in the new case, or was sound at
   all — so a copied mistake spreads. This profile treats existing code as
   evidence, not endorsement.
-- Unbounded refactors in the wrong direction: Codex can either avoid needed
+- Unbounded refactors in the wrong direction: agents can either avoid needed
   restructuring and keep stacking patches, or use a small task as an excuse for
   a broad cleanup. This profile tries to hold a middle line: allow refactoring
   within the affected design seam when the local structure is wrong, but avoid
   unrelated cleanup outside that seam.
 - Half-removed old approaches: when an implementation starts with approach A and
-  later switches to approach B, Codex often leaves dead helpers, comments,
+  later switches to approach B, agents often leave dead helpers, comments,
   branches, imports, or state behind. This profile tells workers to remove the
   superseded local implementation in the same change.
-- Tests that follow implementation history instead of current behavior: Codex
-  tends to keep tests that only proved a temporary reuse path, old wiring, or an
+- Tests that follow implementation history instead of current behavior: agents
+  tend to keep tests that only proved a temporary reuse path, old wiring, or an
   intermediate TDD step. This profile treats tests as protection for the current
   contract and asks agents to delete or rewrite stale tests.
-- Uniform diligence regardless of stakes: Codex tends to give a trivial change
+- Uniform diligence regardless of stakes: agents tend to give a trivial change
   the same verification depth, test volume, defensive checks, and process (such
   as TDD) as a risky one, producing ceremony instead of confidence. This
   profile scales effort with the risk and subtlety of the contract and
@@ -58,7 +58,7 @@ It is opinionated about a few recurring Codex failure modes:
   against the requirement—with or without a `git diff`—flagging patch stacking,
   over-abstraction, duplicate state, unnecessary API surface, and avoidable
   common-case cost alongside correctness bugs.
-- Actions that trust conversation memory over repository state: Codex may write
+- Actions that trust conversation memory over repository state: agents may write
   commit messages, summaries, reviews, or cleanup decisions that describe only
   the changes from the current session rather than the full observable diff.
   This profile tells agents to rediscover scope from repository state before any
@@ -71,8 +71,9 @@ It is opinionated about a few recurring Codex failure modes:
   `performance-engineering` skill provides deeper causal analysis and
   validation for deliberate optimizations and material performance claims.
 
-In short, this profile is trying to make Codex behave less like a patching tool
-and more like a careful engineer optimizing for the final code shape.
+In short, this profile is trying to make coding agents behave less like a
+patching tool and more like careful engineers optimizing for the final code
+shape.
 
 ## Install or Update
 
@@ -82,11 +83,12 @@ Install or update `${AGENTS_HOME:-$HOME/.agents}` with one command:
 curl -fsSL https://raw.githubusercontent.com/Lloyd-Pottiger/agent-profile/main/install.sh | sh
 ```
 
-The installer adds missing files and updates existing profile files in place.
-Files that exist only in the destination are kept. When a Codex home exists
-(`${CODEX_HOME:-$HOME/.codex}`), `AGENTS.md` and the agents are also installed
-there — the agents converted to TOML and registered in its `config.toml`.
-Skills need no Codex copy: Codex reads `~/.agents/skills` directly.
+The installer adds missing files, updates existing profile files in place, and
+prunes stale files previously installed by this profile (tracked via
+`$AGENTS_HOME/.agent-profile-manifest`). User-owned files in the destination are
+kept untouched. When a Codex home is configured or exists
+(`${CODEX_HOME:-$HOME/.codex}`), `AGENTS.md` is also installed there. Skills
+need no Codex copy: Codex reads `~/.agents/skills` directly.
 
 From a local checkout, run:
 

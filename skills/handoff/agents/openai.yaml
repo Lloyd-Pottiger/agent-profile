@@ -1,0 +1,7 @@
+interface:
+  display_name: "Handoff"
+  short_description: "Write a self-contained session handoff or focused continuation prompt"
+  default_prompt: "Use $handoff to produce a self-contained handoff document or focused continuation prompt for the next agent."
+
+policy:
+  allow_implicit_invocation: false

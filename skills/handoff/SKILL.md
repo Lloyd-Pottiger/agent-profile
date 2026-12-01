@@ -1,6 +1,7 @@
 ---
 name: handoff
-description: Write either a full-session handoff document or a focused prompt for another agent to continue a specific task. Use when the user asks to hand off work, create a continuation note, or provide a prompt for another agent/session.
+description: Write a self-contained full-session handoff document or a focused continuation prompt for another agent.
+disable-model-invocation: true
 ---
 
 # Handoff
@@ -17,7 +18,7 @@ Produce a self-contained artifact that lets a fresh agent continue work without 
 
 For a focused prompt in chat, output only the prompt text — no intro, explanation,
 language label, code block, or closing note. Start at the title or objective so the
-user can `/copy` it without cleanup.
+user can copy it directly without cleanup.
 
 ## Focused Prompt
 

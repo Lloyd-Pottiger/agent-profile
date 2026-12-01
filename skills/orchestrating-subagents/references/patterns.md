@@ -2,15 +2,15 @@
 
 Read only the pattern matching the current task. Adapt node count and review angles to the actual boundaries and risks; do not fill capacity for its own sake.
 
-## Large Commit Review
+## Deep Or Large-Scope Review
 
-Establish one stable review artifact: the exact base/head commit range plus requirements or design docs. Fan out read-only nodes by distinct risk surface, for example:
+Establish one stable review target: the target feature/module/responsibility (or commit range used to locate affected responsibilities) plus requirements or design docs. Fan out read-only nodes by distinct risk surface, for example:
 
 ```text
-scope commit range
+pin review target (feature/module or change-located responsibilities)
+    |-- first-principles design simplicity and patch-stacking check
     |-- correctness and requirements
     |-- performance, concurrency, and failure modes
-    |-- architecture and simplicity
     `-- tests, rollout, and operational risk
                  |
           main-agent triage
@@ -18,7 +18,7 @@ scope commit range
       optional holistic re-review
 ```
 
-Give all reviewers the same artifact and different questions. Let the main agent deduplicate findings, verify evidence, and reject false positives. Choose angles from the diff; do not use a fixed reviewer count. If fixes change the range, create a new review artifact and re-review affected areas.
+Give all reviewers the complete resulting implementation and requirements with distinct review angles (keep the first-principles design reviewer focused on the end state rather than anchored to diff history). Let the main agent deduplicate findings, verify evidence, and reject false positives. Choose angles from the actual risk surface; do not use a fixed reviewer count. If fixes change the target, create a new review artifact version and re-review affected areas.
 
 ## Parallel Writers
 

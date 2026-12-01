@@ -1,6 +1,7 @@
 ---
 name: to-spec
 description: Synthesize the current conversation and codebase into a concise product or feature specification, then publish it to an explicitly selected project tracker.
+disable-model-invocation: true
 ---
 
 # To Spec

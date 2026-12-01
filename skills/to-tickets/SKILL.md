@@ -1,6 +1,7 @@
 ---
 name: to-tickets
 description: Turn an approved plan, specification, or conversation into dependency-aware tracer-bullet implementation tickets and publish them to an explicitly selected destination.
+disable-model-invocation: true
 ---
 
 # To Tickets

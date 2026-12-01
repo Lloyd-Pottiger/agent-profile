@@ -1,0 +1,7 @@
+interface:
+  display_name: "Grill Me"
+  short_description: "Stress-test a plan or design through a structured decision interview"
+  default_prompt: "Use $grill-me to stress-test this plan and resolve the material open decisions in rounds."
+
+policy:
+  allow_implicit_invocation: false

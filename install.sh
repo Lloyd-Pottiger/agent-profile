@@ -1,29 +1,32 @@
 #!/bin/sh
 set -eu
 
-REPO_URL=${CODEX_PROFILE_REPO:-https://github.com/Lloyd-Pottiger/agent-profile.git}
-REPO_REF=${CODEX_PROFILE_REF:-main}
-SOURCE_DIR=${CODEX_PROFILE_SOURCE:-}
+REPO_URL=${AGENT_PROFILE_REPO:-${CODEX_PROFILE_REPO:-https://github.com/Lloyd-Pottiger/agent-profile.git}}
+REPO_REF=${AGENT_PROFILE_REF:-${CODEX_PROFILE_REF:-main}}
+SOURCE_DIR=${AGENT_PROFILE_SOURCE:-${CODEX_PROFILE_SOURCE:-}}
 TMP_DIR=
+MANIFEST_NAME='.agent-profile-manifest'
+NEW_MANIFEST_TMP=
 
 usage() {
     cat <<'EOF'
 Usage: install.sh
 
 Install or update this agent profile in ${AGENTS_HOME:-$HOME/.agents}.
-Both Kimi Code and Codex CLI discover skills from the shared ~/.agents/skills
-directory, so skills install only there. When a Codex home exists
+Skills install into $AGENTS_HOME/skills, and AGENTS.md installs into
+$AGENTS_HOME/AGENTS.md. When a Codex home is configured or exists
 (${CODEX_HOME:-$HOME/.codex}), AGENTS.md is also installed there.
 
 Environment:
   AGENTS_HOME           Destination for the shared profile. Defaults to $HOME/.agents.
   CODEX_HOME            Codex home override. When unset, ~/.codex is used if it exists.
-  CODEX_PROFILE_SOURCE  Local source checkout to install from.
-  CODEX_PROFILE_REPO    Git repository used when no local source is found.
-  CODEX_PROFILE_REF     Git branch or tag used when cloning. Defaults to main.
+  AGENT_PROFILE_SOURCE  Local source checkout to install from (fallback: CODEX_PROFILE_SOURCE).
+  AGENT_PROFILE_REPO    Git repository used when no local source is found (fallback: CODEX_PROFILE_REPO).
+  AGENT_PROFILE_REF     Git branch or tag used when cloning. Defaults to main (fallback: CODEX_PROFILE_REF).
 
-The installer adds missing files and updates existing profile files in place.
-Files that exist only in the destination are kept.
+The installer adds missing files, updates existing profile files in place, and
+prunes stale files previously installed by this profile (tracked in
+$AGENTS_HOME/.agent-profile-manifest). User-owned files are kept untouched.
 EOF
 }
 
@@ -40,10 +43,24 @@ cleanup() {
     if [ -n "$TMP_DIR" ]; then
         rm -rf "$TMP_DIR"
     fi
+    if [ -n "$NEW_MANIFEST_TMP" ]; then
+        rm -f "$NEW_MANIFEST_TMP"
+    fi
 }
 
 path_exists() {
     [ -e "$1" ] || [ -L "$1" ]
+}
+
+should_ignore_name() {
+    case $1 in
+        .DS_Store|Thumbs.db)
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+    esac
 }
 
 resolve_agents_home() {
@@ -83,7 +100,6 @@ clone_source() {
 
     tmp_parent=${TMPDIR:-/tmp}
     TMP_DIR=$(mktemp -d "${tmp_parent%/}/agent-profile.XXXXXX")
-    trap cleanup EXIT HUP INT TERM
 
     printf 'Cloning %s (%s)...\n' "$REPO_URL" "$REPO_REF" >&2
     git clone --depth 1 --branch "$REPO_REF" "$REPO_URL" "$TMP_DIR/repo" >/dev/null 2>&1 ||
@@ -100,6 +116,13 @@ installed_count=0
 updated_count=0
 unchanged_count=0
 skipped_count=0
+pruned_count=0
+
+record_managed() {
+    if [ -n "$NEW_MANIFEST_TMP" ] && [ -n "${1:-}" ]; then
+        printf '%s\n' "$1" >> "$NEW_MANIFEST_TMP"
+    fi
+}
 
 install_file() {
     if path_exists "$2"; then
@@ -121,6 +144,8 @@ install_file() {
             return
         fi
 
+        record_managed "${4:-}"
+
         if cmp -s "$1" "$2"; then
             log "unchanged $3: $2"
             unchanged_count=$((unchanged_count + 1))
@@ -133,6 +158,7 @@ install_file() {
         return
     fi
 
+    record_managed "${4:-}"
     cp -p "$1" "$2"
     log "installed $3: $2"
     installed_count=$((installed_count + 1))
@@ -145,21 +171,18 @@ install_dir() {
             skipped_count=$((skipped_count + 1))
             return
         fi
-
-        install_tree "$1" "$2" "$3"
-        return
+    else
+        mkdir -p "$2"
     fi
 
-    cp -pR "$1" "$2"
-    log "installed $3: $2"
-    installed_count=$((installed_count + 1))
+    install_tree "$1" "$2" "$3" "$4"
 }
 
 install_entry() {
     if [ -d "$1" ] && [ ! -L "$1" ]; then
-        install_dir "$1" "$2" "$3"
+        install_dir "$1" "$2" "$3" "$4"
     else
-        install_file "$1" "$2" "$3"
+        install_file "$1" "$2" "$3" "$4"
     fi
 }
 
@@ -167,8 +190,54 @@ install_tree() {
     for src in "$1"/* "$1"/.[!.]* "$1"/..?*; do
         path_exists "$src" || continue
         name=${src##*/}
-        install_entry "$src" "$2/$name" "$3/$name"
+        should_ignore_name "$name" && continue
+        install_entry "$src" "$2/$name" "$3/$name" "$4/$name"
     done
+}
+
+manifest_contains() {
+    target=$1
+    file=$2
+    grep -Fx -- "$target" "$file" >/dev/null 2>&1
+}
+
+prune_empty_parents() {
+    dir=$1
+    stop_dir=$2
+
+    while [ "$dir" != "$stop_dir" ] && [ "$dir" != "/" ] && [ "$dir" != "." ]; do
+        rmdir "$dir" 2>/dev/null || break
+        dir=$(dirname "$dir")
+    done
+}
+
+prune_stale_files() {
+    agents_home=$1
+    old_manifest="$agents_home/$MANIFEST_NAME"
+
+    if [ ! -f "$old_manifest" ]; then
+        return
+    fi
+
+    while IFS= read -r rel || [ -n "$rel" ]; do
+        [ -n "$rel" ] || continue
+        case $rel in
+            /*|*../*|*/..|..)
+                continue
+                ;;
+        esac
+        if manifest_contains "$rel" "$NEW_MANIFEST_TMP"; then
+            continue
+        fi
+
+        target="$agents_home/$rel"
+        if [ -f "$target" ] && [ ! -L "$target" ]; then
+            rm -f "$target"
+            log "pruned stale $rel: $target"
+            pruned_count=$((pruned_count + 1))
+            prune_empty_parents "$(dirname "$target")" "$agents_home/skills"
+        fi
+    done < "$old_manifest"
 }
 
 main() {
@@ -184,6 +253,8 @@ main() {
             exit 2
             ;;
     esac
+
+    trap cleanup EXIT HUP INT TERM
 
     agents_home=$(resolve_agents_home)
 
@@ -203,14 +274,22 @@ main() {
 
     mkdir -p "$agents_home" "$agents_home/skills"
 
-    install_file "$SOURCE_DIR/AGENTS.md" "$agents_home/AGENTS.md" AGENTS.md
-    install_tree "$SOURCE_DIR/skills" "$agents_home/skills" skills
+    tmp_parent=${TMPDIR:-/tmp}
+    NEW_MANIFEST_TMP=$(mktemp "${tmp_parent%/}/agent-profile-manifest.XXXXXX")
+
+    install_file "$SOURCE_DIR/AGENTS.md" "$agents_home/AGENTS.md" AGENTS.md AGENTS.md
+    install_tree "$SOURCE_DIR/skills" "$agents_home/skills" skills skills
+
+    sort -u "$NEW_MANIFEST_TMP" -o "$NEW_MANIFEST_TMP"
+    prune_stale_files "$agents_home"
+    cp "$NEW_MANIFEST_TMP" "$agents_home/$MANIFEST_NAME"
 
     if [ -n "$codex_home" ]; then
+        mkdir -p "$codex_home"
         install_file "$SOURCE_DIR/AGENTS.md" "$codex_home/AGENTS.md" "AGENTS.md (codex)"
     fi
 
-    log "Done. Installed: $installed_count. Updated: $updated_count. Unchanged: $unchanged_count. Skipped: $skipped_count."
+    log "Done. Installed: $installed_count. Updated: $updated_count. Unchanged: $unchanged_count. Pruned: $pruned_count. Skipped: $skipped_count."
 }
 
 main "$@"

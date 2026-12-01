@@ -1,0 +1,7 @@
+interface:
+  display_name: "Zoom Out"
+  short_description: "Map surrounding modules and callers at a higher level of abstraction"
+  default_prompt: "Use $zoom-out to give a higher-level map of the relevant modules and callers in this area."
+
+policy:
+  allow_implicit_invocation: false

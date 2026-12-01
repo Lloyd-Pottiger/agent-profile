@@ -8,7 +8,7 @@ description: Investigate a question against high-trust primary sources and captu
 Investigate a bounded research question locally. Delegate only when the user explicitly authorizes delegation and it offers a concrete benefit such as context isolation or parallel progress.
 
 1. Define the exact question, scope, and output path. Follow the repository's existing research-note convention; if none exists, choose a concise repo-local path and report it.
-2. Research locally, or, when delegation is authorized and useful, spawn one background agent with the question, relevant repository context, output path, and the evidence contract below. Give it the research task directly; do not ask it to invoke `$research` again.
+2. Research locally, or, when delegation is authorized and useful, spawn one background agent with the question, relevant repository context, output path, and the evidence contract below. Give it the research task directly; do not ask it to invoke the `research` skill again.
 3. In either mode:
    - use high-trust primary sources such as official documentation, source code, specifications, and first-party APIs;
    - trace material claims to the source that owns them, distinguish evidence from inference, and expose conflicting or missing evidence;

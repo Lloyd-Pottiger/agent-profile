@@ -1,6 +1,7 @@
 ---
 name: wayfinder
 description: Navigate work too large or uncertain for one session by mapping unresolved decisions in a project tracker and resolving one decision ticket at a time.
+disable-model-invocation: true
 ---
 
 A loose idea has arrived — too big for one agent session, and wrapped in fog: the way from here to the **destination** isn't visible yet. Wayfinding is about finding that way, not charging at the destination. This skill charts the way as a **shared map** on the repo's issue tracker, then works its **decision tickets** — questions whose resolution is a decision, not slices of a build to execute — one at a time until the route is clear.
@@ -55,7 +56,7 @@ The whole map at low resolution, loaded once per session. Open tickets are **not
 
 ### Tickets
 
-Each ticket is a **child issue** of the map; the tracker's issue id is its identity. Its body is the question, sized to one 100K token agent session:
+Each ticket is a **child issue** of the map; the tracker's issue id is its identity. Its body is the question, sized to one focused agent session:
 
 ```markdown
 ## Question
@@ -75,9 +76,9 @@ The answer isn't part of the body — it's recorded on resolution (see [Work thr
 
 Every ticket is either **HITL** — human in the loop, worked *with* a human who speaks for themselves — or **AFK**, driven by the agent alone. A HITL ticket only resolves through that live exchange; the agent never stands in for the human's side of it (a grilling agent that answers its own questions has broken this).
 
-- **Research** (AFK): Read documentation, third-party APIs, or other authoritative sources to surface a fact a decision waits on. Use `$research` to dispatch a background agent; the parent session owns tracker and map updates after validating the returned artifact.
+- **Research** (AFK): Read documentation, third-party APIs, or other authoritative sources to surface a fact a decision waits on. Use [`research`](../research/SKILL.md) to dispatch a background agent; the parent session owns tracker and map updates after validating the returned artifact.
 - **Prototype** (HITL): Raise the fidelity of the discussion with the smallest disposable artifact that can answer the question — an outline, rough take, stub, or focused UI/logic spike. Link the artifact from the ticket and do not let it silently become production code.
-- **Grilling** (HITL): Resolve a decision through focused conversation. Use `$grill-me` when the user explicitly wants an exhaustive interview, and `$domain-modeling` when the question is fundamentally about domain language or relationships.
+- **Grilling** (HITL): Resolve a decision through focused conversation. Use [`grill-me`](../grill-me/SKILL.md) when the user explicitly wants an exhaustive interview, and [`domain-modeling`](../domain-modeling/SKILL.md) when the question is fundamentally about domain language or relationships.
 - **Task** (HITL or AFK): Manual work that must happen before a *decision* can be made — nothing to decide, prototype, or research, but the discussion is blocked until it's done. Signing up for a service so its API can be judged, provisioning access, moving data so its shape can be seen. This is the one type that *does* rather than decides — and it earns its place by unblocking a decision, not by delivering the destination. The agent drives it alone where it can (AFK); otherwise it hands the human a precise checklist (HITL). Resolved when the work is done; the answer records what was done and any resulting facts (credentials location, new URLs, row counts) later tickets depend on.
 
 ## Fog of war
@@ -109,11 +110,11 @@ Two modes. Either way, **never resolve more than one ticket per session** — wi
 
 User invokes with a loose idea.
 
-1. **Name the destination.** Ask the minimum questions needed to pin down what this map is finding its way to — the spec, decision, or change. Use `$grill-me` only for an explicitly requested exhaustive interview, and `$domain-modeling` when domain language or relationships must be resolved. The destination fixes the scope, so settle it first.
+1. **Name the destination.** Ask the minimum questions needed to pin down what this map is finding its way to — the spec, decision, or change. Use `grill-me` only for an explicitly requested exhaustive interview, and `domain-modeling` when domain language or relationships must be resolved. The destination fixes the scope, so settle it first.
 2. **Map the frontier.** Grill again, **breadth-first** this time: fan out across the whole space rather than deep on any one thread, surfacing the open decisions and the first steps takeable now. **If this surfaces no fog** — the way to the destination is already clear, the whole journey small enough for one session — you don't need a map. Stop and ask the user how they'd like to proceed.
 3. **Create the map**: Destination and Notes filled in, Decisions-so-far empty, and the fog sketched into **Not yet specified**. Apply tracker metadata according to the conventions above.
 4. **Create the tickets you can specify now** as child issues of the map — then wire blocking edges in a **second pass** (issues need ids before they can reference each other). Wiring sorts them into the frontier and the blocked; everything you can't yet specify stays in the fog — the **Not yet specified** section.
-5. **Dispatch frontier research.** Use `$research` to spawn one background agent for every unblocked research ticket, running independent questions concurrently within available agent capacity. Give each agent the ticket's exact question, relevant context, and a distinct artifact path. Research agents write evidence; they do not mutate the tracker or map.
+5. **Dispatch frontier research.** Use `research` to spawn one background agent for every unblocked research ticket, running independent questions concurrently within available agent capacity. Give each agent the ticket's exact question, relevant context, and a distinct artifact path. Research agents write evidence; they do not mutate the tracker or map.
 6. **Integrate the findings.** Wait for the research agents, inspect every artifact, then resolve each answered research ticket: link the artifact, post the answer, close the ticket, append its gist to Decisions-so-far, and update newly visible tickets or fog. Leave a ticket open when its evidence is insufficient.
 7. Stop — charting resolves no HITL or task tickets; research tickets are the exception.
 
@@ -123,7 +124,7 @@ User invokes with a map (URL or number). A ticket is **optional** — without on
 
 1. Load the **map** — the low-res view, not every ticket body.
 2. Choose the ticket. If the user named one, use it. Otherwise take the first frontier ticket in order. **Claim it**: assign it to yourself before any work.
-3. Resolve it — **zoom as needed**: fetch the full body of any related or closed ticket on demand and invoke the skills named in the `## Notes` block when applicable. Ask focused questions directly; use `$grill-me` only for an explicitly requested exhaustive interview and `$domain-modeling` for domain-language decisions.
+3. Resolve it — **zoom as needed**: fetch the full body of any related or closed ticket on demand and invoke the skills named in the `## Notes` block when applicable. Ask focused questions directly; use `grill-me` only for an explicitly requested exhaustive interview and `domain-modeling` for domain-language decisions.
 4. Record the resolution: post the answer as a **resolution comment**, **close** the issue, and **append a context pointer** to the map's Decisions-so-far.
 5. Add newly-surfaced tickets (create-then-wire); graduate any fog the answer has made specifiable, clearing each graduated patch from **Not yet specified** so it lives only as its new ticket. If the answer reveals a ticket — this one or another — sits beyond the destination, **rule it out of scope** rather than resolving it on the route. If the decision invalidates other parts of the map, update or delete those tickets.
 
