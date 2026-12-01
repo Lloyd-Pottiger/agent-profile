@@ -18,7 +18,7 @@ description: Write, refactor, and review Rust code while adhering to the Rust AP
 
 1. Identify change type: new public API, internal refactor, unsafe/FFI, error handling, concurrency/async, performance, docs/tests.
 2. Apply the “Non-Negotiables”.
-3. Apply the relevant checklists (Naming, API surface, Errors, Docs, Unsafe, Concurrency, Cargo/features).
+3. Apply the relevant checklists (Naming, Module and file size, API surface, Errors, Docs, Unsafe, Concurrency, Cargo/features).
 4. Before finalizing, run `cargo fmt` (or the repo formatter) and the repo’s test/lint commands when available (`cargo test`, `cargo clippy`, CI scripts).
 
 ## Non-Negotiables
@@ -48,6 +48,13 @@ description: Write, refactor, and review Rust code while adhering to the Rust AP
 - Prefer `cargo fmt` / rustfmt default style (Rust Style Guide).
 - Default line width is 100; use block indentation and trailing commas on multi-line lists.
 - Avoid drive-by reformatting; keep diffs minimal and localized.
+
+## Module And File Size
+
+- Treat ~1000–1500 lines of production code in a single `.rs` file (excluding inline tests and generated files) as a signal to review responsibility boundaries.
+- Keep single `.rs` files at or below ~2000 lines unless clearly justified (such as generated code or large static data/lookup tables).
+- When a file grows large primarily because of inline `#[cfg(test)] mod tests`, move those tests to a dedicated test file (e.g., `foo/tests.rs` or `#[cfg(test)] #[path = "..."] mod tests;`) or `tests/` integration tests rather than splitting cohesive production code.
+- When production code outgrows a single file, split by cohesive responsibilities into private submodules (using `pub(super)` / `pub(crate)` to keep the public API unchanged). Do not split mechanically just to hit a line count (avoid dump modules like `helpers.rs`/`utils.rs` and avoid fragmenting a single cohesive type or state machine).
 
 ## Naming
 

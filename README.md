@@ -53,10 +53,11 @@ It is opinionated about a few recurring Codex failure modes:
   profile scales effort with the risk and subtlety of the contract and
   measures diligence by the fitness of the result, not the volume of
   artifacts produced.
-- Review that only checks correctness bugs: the bundled `code-review` skill was
-  tightened to also look for material implementation concerns such as
+- Review that only checks diff-local bugs: the bundled `code-review` skill
+  evaluates the resulting end-to-end implementation from first principles
+  against the requirement—with or without a `git diff`—flagging patch stacking,
   over-abstraction, duplicate state, unnecessary API surface, and avoidable
-  common-case cost.
+  common-case cost alongside correctness bugs.
 - Actions that trust conversation memory over repository state: Codex may write
   commit messages, summaries, reviews, or cleanup decisions that describe only
   the changes from the current session rather than the full observable diff.
